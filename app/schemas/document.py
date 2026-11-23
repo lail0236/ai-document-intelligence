@@ -12,6 +12,7 @@ class DocumentUploadResponse(BaseModel):
     raw_text: str
     cleaned_text: str
     uploaded_at: datetime
+    chunk_count: int = 0
 
 
 class DocumentListItem(BaseModel):
