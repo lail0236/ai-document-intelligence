@@ -2,3 +2,6 @@ fastapi
 uvicorn
 python-multipart
 pymupdf
+sqlalchemy
+psycopg[binary]
+pydantic-settings
