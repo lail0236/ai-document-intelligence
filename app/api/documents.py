@@ -1,9 +1,10 @@
 from uuid import uuid4
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, HTTPException, status, UploadFile
 
 from app.schemas.document import DocumentUploadResponse
 from app.services.pdf_service import extract_pdf_text
+from app.services.text_cleaner import clean_extracted_text
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
 
@@ -16,7 +17,7 @@ MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
     status_code=status.HTTP_200_OK,
 )
 async def upload_document(file: UploadFile = File(...)):
-    """Upload a text-based PDF and return its extracted text and metadata."""
+    """Upload a text-based PDF, extract its text, and return raw and cleaned text."""
 
     if not file.filename:
         raise HTTPException(
@@ -51,17 +52,21 @@ async def upload_document(file: UploadFile = File(...)):
         )
 
     try:
-        page_count, extracted_text = extract_pdf_text(file_bytes)
+        page_count, raw_text = extract_pdf_text(file_bytes)
     except ValueError as exc:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
             detail=str(exc),
         ) from exc
 
+    cleaned_text = clean_extracted_text(raw_text)
+
     return DocumentUploadResponse(
         document_id=str(uuid4()),
         filename=file.filename,
         page_count=page_count,
-        character_count=len(extracted_text),
-        extracted_text=extracted_text,
+        raw_character_count=len(raw_text),
+        cleaned_character_count=len(cleaned_text),
+        raw_text=raw_text,
+        cleaned_text=cleaned_text,
     )
