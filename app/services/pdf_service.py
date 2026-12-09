@@ -1,11 +1,11 @@
-import fitz  # PyMuPDF
+import pymupdf
 
 
 def extract_pdf_text(pdf_bytes: bytes) -> tuple[int, str]:
     """Extract text from PDF bytes and return page count and text."""
 
     try:
-        document = fitz.open(stream=pdf_bytes, filetype="pdf")
+        document = pymupdf.open(stream=pdf_bytes, filetype="pdf")
     except Exception as exc:
         raise ValueError("The PDF could not be opened or is corrupted.") from exc
 

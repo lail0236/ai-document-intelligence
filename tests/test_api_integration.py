@@ -1,6 +1,6 @@
 import io
 
-import fitz
+import pymupdf
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import create_engine
@@ -55,7 +55,7 @@ def client(test_db):
 
 
 def make_pdf(text="Assignment requirements: submit the source code and report."):
-    document = fitz.open()
+    document = pymupdf.open()
     page = document.new_page()
     page.insert_text((72, 72), text)
     data = document.tobytes()

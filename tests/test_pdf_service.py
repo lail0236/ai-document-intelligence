@@ -1,11 +1,11 @@
-import fitz
+import pymupdf
 import pytest
 
 from app.services.pdf_service import extract_pdf_text
 
 
 def make_pdf_bytes(text="Automated PDF test content."):
-    document = fitz.open()
+    document = pymupdf.open()
     page = document.new_page()
     page.insert_text((72, 72), text)
     data = document.tobytes()
@@ -25,7 +25,7 @@ def test_rejects_corrupted_pdf_bytes():
 
 
 def test_rejects_pdf_with_no_extractable_text():
-    document = fitz.open()
+    document = pymupdf.open()
     document.new_page()
     data = document.tobytes()
     document.close()
