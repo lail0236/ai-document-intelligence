@@ -118,7 +118,9 @@ def build_extractive_answer(
                 continue
             seen.add(normalized)
             score = _relevance_score(question_terms, unit, semantic_score, kind)
-            if score > 0:
+            # Reject weak matches instead of presenting unrelated retrieved text.
+            # This threshold combines semantic similarity with direct lexical relevance.
+            if score >= 0.20:
                 candidates.append((score, kind, unit))
 
     candidates.sort(key=lambda item: item[0], reverse=True)
