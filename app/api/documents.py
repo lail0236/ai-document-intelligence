@@ -179,7 +179,18 @@ def generate_document_chunks(
         raise HTTPException(status_code=404, detail="Document not found.")
 
     try:
-        db.query(DocumentChunk).filter(DocumentChunk.document_id == document_id).delete()
+        # Chunk IDs are replaced during regeneration. Remove their embeddings
+        # explicitly first so stale vectors cannot remain orphaned in databases
+        # (such as SQLite test databases) that do not enforce FK cascades by default.
+        old_chunk_ids = select(DocumentChunk.id).where(
+            DocumentChunk.document_id == document_id
+        )
+        db.execute(
+            delete(DocumentEmbedding).where(DocumentEmbedding.chunk_id.in_(old_chunk_ids))
+        )
+        db.execute(
+            delete(DocumentChunk).where(DocumentChunk.document_id == document_id)
+        )
         _add_chunks(db, document_id, document.cleaned_text, chunk_size, overlap)
         db.commit()
 

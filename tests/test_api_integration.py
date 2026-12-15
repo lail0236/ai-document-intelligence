@@ -209,3 +209,69 @@ def test_delete_missing_document_returns_404(client):
     response = client.delete("/documents/does-not-exist")
     assert response.status_code == 404
     assert response.json()["detail"] == "Document not found."
+
+
+def test_regenerating_chunks_removes_stale_embeddings(client, test_db, monkeypatch):
+    import app.api.embeddings as embeddings_api
+
+    upload = client.post(
+        "/documents/upload",
+        files={"file": ("assignment.pdf", make_pdf("First paragraph.\n\nSecond paragraph."), "application/pdf")},
+    )
+    assert upload.status_code == 201
+    document_id = upload.json()["document_id"]
+
+    monkeypatch.setattr(
+        embeddings_api,
+        "create_embeddings",
+        lambda texts: [[1.0, 0.0, 0.0] for _ in texts],
+    )
+    assert client.post(f"/documents/{document_id}/embeddings").status_code == 200
+
+    with test_db() as db:
+        old_chunk_ids = {
+            row.id for row in db.query(DocumentChunk).filter_by(document_id=document_id).all()
+        }
+        assert old_chunk_ids
+        assert db.query(DocumentEmbedding).count() == len(old_chunk_ids)
+
+    regenerated = client.post(
+        f"/documents/{document_id}/chunks/generate?chunk_size=100&overlap=10"
+    )
+    assert regenerated.status_code == 200
+
+    with test_db() as db:
+        new_chunk_ids = {
+            row.id for row in db.query(DocumentChunk).filter_by(document_id=document_id).all()
+        }
+        assert new_chunk_ids
+        assert db.query(DocumentEmbedding).count() == 0
+
+
+def test_embedding_regeneration_updates_existing_rows_without_duplicates(client, test_db, monkeypatch):
+    import app.api.embeddings as embeddings_api
+
+    upload = client.post(
+        "/documents/upload",
+        files={"file": ("assignment.pdf", make_pdf(), "application/pdf")},
+    )
+    document_id = upload.json()["document_id"]
+    monkeypatch.setattr(
+        embeddings_api,
+        "create_embeddings",
+        lambda texts: [[1.0, 0.0, 0.0] for _ in texts],
+    )
+
+    first = client.post(f"/documents/{document_id}/embeddings")
+    assert first.status_code == 200
+    first_count = first.json()["embeddings_created"]
+    assert first_count > 0
+
+    second = client.post(f"/documents/{document_id}/embeddings")
+    assert second.status_code == 200
+    assert second.json()["embeddings_created"] == 0
+
+    with test_db() as db:
+        chunk_count = db.query(DocumentChunk).filter_by(document_id=document_id).count()
+        embedding_count = db.query(DocumentEmbedding).count()
+        assert embedding_count == chunk_count == first_count

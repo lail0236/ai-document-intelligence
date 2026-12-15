@@ -65,9 +65,13 @@ def generate_document_embeddings(document_id: str):
         return EmbeddingGenerationResponse(
             document_id=document_id,
             chunk_count=len(chunks),
-            embeddings_created=len(chunks),
+            embeddings_created=created,
             model=settings.embedding_model,
-            message="Embeddings generated and saved successfully.",
+            message=(
+                "Embeddings generated and saved successfully."
+                if created == len(chunks)
+                else f"Embeddings saved successfully; {created} new and {len(chunks) - created} refreshed."
+            ),
         )
     except HTTPException:
         db.rollback()
