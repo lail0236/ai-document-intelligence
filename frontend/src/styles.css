@@ -72,7 +72,11 @@ h1 { margin:11px 0 9px;font:800 clamp(30px,4vw,42px)/1.13 Manrope,sans-serif;let
 .library-search { height:37px;border:1px solid #eceef4;border-radius:9px;display:flex;align-items:center;gap:8px;padding:0 10px;color:#a0a3b2;margin-bottom:12px; }
 .library-search input { min-width:0;flex:1;border:0;outline:0;font-size:11px;color:var(--ink);background:transparent; }
 .document-list { display:flex;flex-direction:column;gap:5px;flex:1; }
-.document-item { width:100%;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px 8px;display:flex;align-items:center;gap:10px;text-align:left;position:relative; }
+.document-row { display:flex;align-items:center;gap:4px; }
+.document-item { min-width:0;flex:1;width:100%;border:1px solid transparent;background:transparent;border-radius:10px;padding:10px 8px;display:flex;align-items:center;gap:10px;text-align:left;position:relative; }
+.delete-document-button { flex:0 0 30px;width:30px;height:30px;border:1px solid transparent;border-radius:8px;background:transparent;color:#a0a3b2;display:grid;place-items:center; }
+.delete-document-button:hover:not(:disabled) { color:#b64b4b;background:#fff2f1;border-color:#f5dddb; }
+.delete-document-button:focus-visible { outline:2px solid #8b80e8;outline-offset:2px; }
 .document-item:hover { background:#faf9ff; }
 .document-item.selected { background:#f5f3ff;border-color:#e6e2ff; }
 .document-icon { width:34px;height:36px;flex:0 0 34px;border-radius:9px;background:#f0efff;color:#7569d8;display:grid;place-items:center; }

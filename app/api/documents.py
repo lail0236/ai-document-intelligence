@@ -1,12 +1,13 @@
 from uuid import uuid4
 
 from fastapi import APIRouter, Depends, File, HTTPException, status, UploadFile
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from app.core.database import get_db
 from app.models.document import Document
 from app.models.document_chunk import DocumentChunk
+from app.models.document_embedding import DocumentEmbedding
 from app.schemas.document import (
     DocumentDetailResponse,
     DocumentListItem,
@@ -118,6 +119,33 @@ def get_document(document_id: str, db: Session = Depends(get_db)):
     if document is None:
         raise HTTPException(status_code=404, detail="Document not found.")
     return document
+
+
+@router.delete("/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_document(document_id: str, db: Session = Depends(get_db)):
+    """Delete a document and all of its dependent chunks and embeddings."""
+    document = db.get(Document, document_id)
+    if document is None:
+        raise HTTPException(status_code=404, detail="Document not found.")
+
+    try:
+        chunk_ids = select(DocumentChunk.id).where(
+            DocumentChunk.document_id == document_id
+        )
+        db.execute(
+            delete(DocumentEmbedding).where(DocumentEmbedding.chunk_id.in_(chunk_ids))
+        )
+        db.execute(
+            delete(DocumentChunk).where(DocumentChunk.document_id == document_id)
+        )
+        db.delete(document)
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(
+            status_code=500,
+            detail="The document could not be deleted.",
+        ) from exc
 
 
 @router.get("/{document_id}/chunks", response_model=list[DocumentChunkResponse])

@@ -12,10 +12,11 @@ import {
   RefreshCw,
   Search,
   Send,
+  Trash2,
   Sparkles,
   X,
 } from "lucide-react";
-import { askQuestion, generateEmbeddings, getDocuments, uploadPdf } from "./api";
+import { askQuestion, deleteDocument, generateEmbeddings, getDocuments, uploadPdf } from "./api";
 import type { DocumentItem, QuestionAnswer } from "./types";
 
 function formatDate(value: string) {
@@ -38,6 +39,7 @@ export default function App() {
   const [loadingDocs, setLoadingDocs] = useState(true);
   const [uploading, setUploading] = useState(false);
   const [asking, setAsking] = useState(false);
+  const [deletingId, setDeletingId] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [searchTerm, setSearchTerm] = useState("");
@@ -126,6 +128,28 @@ export default function App() {
       setError(err instanceof Error ? err.message : "Could not answer that question.");
     } finally {
       setAsking(false);
+    }
+  }
+
+  async function handleDeleteDocument(id: string, filename: string) {
+    const confirmed = window.confirm(
+      `Delete "${filename}" and its indexed content? This cannot be undone.`,
+    );
+    if (!confirmed) return;
+
+    setDeletingId(id);
+    setError("");
+    setNotice("");
+    if (selectedId === id) setAnswer(null);
+
+    try {
+      await deleteDocument(id);
+      await refreshDocuments();
+      setNotice(`"${filename}" was deleted from your library.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not delete the document.");
+    } finally {
+      setDeletingId("");
     }
   }
 
@@ -237,18 +261,30 @@ export default function App() {
                 </div>
               ) : (
                 filteredDocuments.map((doc) => (
-                  <button
-                    key={doc.id}
-                    className={`document-item ${selectedId === doc.id ? "selected" : ""}`}
-                    onClick={() => chooseDocument(doc.id)}
-                  >
-                    <span className="document-icon"><FileText size={18} /></span>
-                    <span className="document-meta">
-                      <strong title={doc.filename}>{doc.filename}</strong>
-                      <small>{doc.page_count} pages · {formatDate(doc.uploaded_at)}</small>
-                    </span>
-                    {selectedId === doc.id && <span className="selected-indicator" />}
-                  </button>
+                  <div className="document-row" key={doc.id}>
+                    <button
+                      className={`document-item ${selectedId === doc.id ? "selected" : ""}`}
+                      onClick={() => chooseDocument(doc.id)}
+                    >
+                      <span className="document-icon"><FileText size={18} /></span>
+                      <span className="document-meta">
+                        <strong title={doc.filename}>{doc.filename}</strong>
+                        <small>{doc.page_count} pages · {formatDate(doc.uploaded_at)}</small>
+                      </span>
+                      {selectedId === doc.id && <span className="selected-indicator" />}
+                    </button>
+                    <button
+                      className="delete-document-button"
+                      onClick={() => void handleDeleteDocument(doc.id, doc.filename)}
+                      disabled={deletingId === doc.id || uploading}
+                      aria-label={`Delete ${doc.filename}`}
+                      title="Delete document"
+                    >
+                      {deletingId === doc.id
+                        ? <LoaderCircle className="spin" size={15} />
+                        : <Trash2 size={15} />}
+                    </button>
+                  </div>
                 ))
               )}
             </div>

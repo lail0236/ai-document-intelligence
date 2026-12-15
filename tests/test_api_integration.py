@@ -168,3 +168,44 @@ def test_qa_endpoint_returns_answer_and_sources(client, monkeypatch):
     assert payload["answer"]
     assert payload["sources"]
     assert payload["sources"][0]["document_id"] == document_id
+
+
+def test_delete_document_removes_document_chunks_and_embeddings(client, test_db, monkeypatch):
+    import app.api.embeddings as embeddings_api
+
+    upload = client.post(
+        "/documents/upload",
+        files={"file": ("assignment.pdf", make_pdf(), "application/pdf")},
+    )
+    assert upload.status_code == 201
+    document_id = upload.json()["document_id"]
+
+    monkeypatch.setattr(
+        embeddings_api,
+        "create_embeddings",
+        lambda texts: [[1.0, 0.0, 0.0] for _ in texts],
+    )
+    assert client.post(f"/documents/{document_id}/embeddings").status_code == 200
+
+    with test_db() as db:
+        assert db.query(Document).filter_by(id=document_id).count() == 1
+        assert db.query(DocumentChunk).filter_by(document_id=document_id).count() > 0
+        assert db.query(DocumentEmbedding).count() > 0
+
+    response = client.delete(f"/documents/{document_id}")
+    assert response.status_code == 204
+    assert response.content == b""
+
+    with test_db() as db:
+        assert db.query(Document).filter_by(id=document_id).count() == 0
+        assert db.query(DocumentChunk).filter_by(document_id=document_id).count() == 0
+        assert db.query(DocumentEmbedding).count() == 0
+
+    assert client.get(f"/documents/{document_id}").status_code == 404
+    assert client.get(f"/documents/{document_id}/chunks").status_code == 404
+
+
+def test_delete_missing_document_returns_404(client):
+    response = client.delete("/documents/does-not-exist")
+    assert response.status_code == 404
+    assert response.json()["detail"] == "Document not found."

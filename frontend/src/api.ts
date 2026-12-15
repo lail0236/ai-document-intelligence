@@ -79,3 +79,10 @@ export async function askQuestion(
   if (!response.ok) throw new Error(await readError(response));
   return response.json();
 }
+
+export async function deleteDocument(documentId: string): Promise<void> {
+  const response = await request(`${API_BASE}/documents/${documentId}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) throw new Error(await readError(response));
+}
