@@ -26,3 +26,16 @@ htmlcov/
 # OS
 .DS_Store
 Thumbs.db
+
+# Node.js dependencies
+node_modules/
+
+# Frontend build output
+dist/
+frontend/dist/
+
+# TypeScript generated files
+*.tsbuildinfo
+
+# Vite cache
+.vite/
