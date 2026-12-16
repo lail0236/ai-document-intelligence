@@ -4,6 +4,26 @@ DocuMind is a document intelligence application that lets users upload PDF docum
 
 The project uses a retrieval-augmented question-answering workflow. It retrieves relevant passages from indexed documents and constructs answers from source text, with supporting passages shown so users can verify the results. It does not rely on paid AI APIs or hosted LLM services.
 
+## Screenshots
+
+### Main Interface
+
+![DocuMind Main Interface](screenshots/main-interface.png)
+
+### Document Question Answering
+
+![DocuMind Question Answering](screenshots/question-answering.png)
+
+## Key Highlights
+
+- End-to-end PDF processing and document indexing.
+- Locally generated semantic embeddings using Sentence Transformers.
+- Semantic retrieval and extractive, source-grounded question answering.
+- PostgreSQL persistence for documents, chunks, and embeddings.
+- React and TypeScript frontend integrated with a FastAPI backend.
+- Dockerized deployment with persistent database and model-cache volumes.
+- Automated backend testing and GitHub Actions CI.
+
 ## Features
 
 - PDF upload with file validation and a 10 MB size limit.
@@ -20,7 +40,7 @@ The project uses a retrieval-augmented question-answering workflow. It retrieves
 - GitHub Actions CI for backend tests and frontend production builds.
 - Docker deployment for the database, API, and production frontend.
 
-## Technology stack
+## Technology Stack
 
 | Area | Technologies |
 |---|---|
@@ -46,7 +66,7 @@ The project uses a retrieval-augmented question-answering workflow. It retrieves
 
 **Answering approach:** DocuMind is extractive rather than generative. It does not ask a hosted LLM to invent or compose an answer. When the retrieved passages are not sufficiently relevant, it returns a no-answer response.
 
-## Run locally
+## Run Locally
 
 ### Prerequisites
 
@@ -65,7 +85,7 @@ docker compose up -d db
 
 The database is exposed locally on port `5434`.
 
-### 2. Configure the backend
+### 2. Configure the Backend
 
 Create or update `.env` in the repository root with the local database connection:
 
@@ -91,7 +111,7 @@ py -m uvicorn app.main:app --reload
 
 The API runs at `http://127.0.0.1:8000`.
 
-### 3. Start the frontend
+### 3. Start the Frontend
 
 In a separate terminal:
 
@@ -151,7 +171,7 @@ docker compose down
 
 **Data safety:** Do not use `docker compose down -v` unless you intentionally want to remove the named volumes and their stored data.
 
-## Tests and production build
+## Tests and Production Build
 
 Run backend tests from the repository root:
 
@@ -168,7 +188,7 @@ npm run build
 
 GitHub Actions runs the backend test suite and frontend production build on pushes to `main` and pull requests.
 
-## API overview
+## API Overview
 
 The backend provides endpoints for the main document workflow, including:
 
@@ -187,9 +207,10 @@ The backend provides endpoints for the main document workflow, including:
 
 Interactive API documentation is available at `http://localhost:8000/docs` when the backend is running.
 
-## Project notes
+## Project Notes
 
 - Embeddings are generated locally with Sentence Transformers.
 - No paid AI API key is required.
 - Q&A responses are grounded in retrieved source passages; retrieval quality depends on the document content and wording of the question.
 - The application is designed as a portfolio project demonstrating document processing, backend API development, relational persistence, semantic retrieval, frontend integration, automated testing, CI, and containerized deployment.
+- The application is currently demonstrated through local Docker deployment; no public hosted instance is provided.
